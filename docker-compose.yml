@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: hosting-postgres
+    environment:
+      POSTGRES_DB: hosting_platform
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: your_postgres_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - hosting-network
+
+  backend:
+    build: ./backend
+    container_name: hosting-backend
+    ports:
+      - "5000:5000"
+    environment:
+      NODE_ENV: production
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_NAME: hosting_platform
+      DATABASE_USER: postgres
+      DATABASE_PASSWORD: your_postgres_password
+      JWT_SECRET: your_jwt_secret_key_change_in_production
+      JWT_EXPIRE: 7d
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
+      PTERODACTYL_URL: ${PTERODACTYL_URL}
+      PTERODACTYL_API_KEY: ${PTERODACTYL_API_KEY}
+      FRONTEND_URL: http://localhost:3000
+    depends_on:
+      - postgres
+    networks:
+      - hosting-network
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: hosting-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:5000/api
+      NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY}
+    depends_on:
+      - backend
+    networks:
+      - hosting-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  hosting-network:
+    driver: bridge
